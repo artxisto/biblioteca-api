@@ -61,13 +61,32 @@ A documentação interativa fica em `http://localhost:8080/swagger-ui/index.html
 
 Pré-requisitos: Java 17, MySQL com um banco chamado `biblioteca` e, se quiser, Docker.
 
-1. Ajuste a conexão com o banco e a chave do JWT em `backend/biblioteca-api/src/main/resources/application.properties`.
-2. Suba a aplicação:
+### Configuração
+
+Senha do banco e chave do JWT não ficam no código: a aplicação lê de variáveis de ambiente.
 
 ```bash
 cd backend/biblioteca-api
+cp .env.example .env   # preencha DB_PASSWORD e JWT_SECRET
+```
+
+| Variável | Obrigatória | Padrão |
+|---|---|---|
+| `DB_URL` | Não | `jdbc:mysql://localhost:3306/biblioteca` |
+| `DB_USERNAME` | Não | `root` |
+| `DB_PASSWORD` | Sim | — |
+| `JWT_SECRET` | Sim (mínimo de 32 caracteres) | — |
+| `JWT_EXPIRATION` | Não | `3600000` (1 hora, em ms) |
+
+### Local
+
+```bash
+cd backend/biblioteca-api
+set -a; source .env; set +a   # carrega as variáveis no terminal
 ./mvnw spring-boot:run
 ```
+
+No Windows (PowerShell), defina as variáveis com `$env:DB_PASSWORD="..."` e `$env:JWT_SECRET="..."` antes de rodar `.\mvnw spring-boot:run`.
 
 ### Com Docker
 
@@ -75,7 +94,9 @@ cd backend/biblioteca-api
 cd backend/biblioteca-api
 ./mvnw clean package -DskipTests
 docker build -t biblioteca-api .
-docker run -p 8080:8080 biblioteca-api
+docker run -p 8080:8080 --env-file .env \
+  -e DB_URL=jdbc:mysql://host.docker.internal:3306/biblioteca \
+  biblioteca-api
 ```
 
-Dentro do container, a aplicação acessa o MySQL da sua máquina por `host.docker.internal:3306`.
+Dentro do container, `localhost` é o próprio container; por isso o `DB_URL` aponta para `host.docker.internal`, que é a sua máquina.
